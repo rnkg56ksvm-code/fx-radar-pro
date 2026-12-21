@@ -1,0 +1,2 @@
+export const pairs=['EUR/JPY','USD/JPY','GBP/JPY','EUR/USD','GBP/USD','AUD/JPY','AUD/USD','USD/CHF','USD/CAD','EUR/GBP'];
+export function validBars(a,n,now){if(!Array.isArray(a)||a.length<20)return false;return a.every((b,i)=>[b.t,b.c,b.h,b.l].every(Number.isFinite)&&b.l>0&&b.h>=b.c&&b.l<=b.c&&b.t+n*60000<=now&&(!i||b.t>a[i-1].t))&&now-(a.at(-1).t+n*60000)<=(n+10)*60000&&a.slice(-13).every((b,i,s)=>!i||b.t-s[i-1].t===n*60000)}

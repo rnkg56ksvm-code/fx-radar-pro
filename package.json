@@ -1,0 +1,1 @@
+{"name":"fx-radar-pro-github","version":"0.6.0","private":true,"type":"module","scripts":{"test":"node --test"},"dependencies":{"web-push":"3.6.7"}}
