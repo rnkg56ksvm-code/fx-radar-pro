@@ -1,0 +1,3 @@
+import * as p from './provider.mjs';
+const checks={calendar:()=>p.calendar(),news:()=>p.news(),quote:()=>p.tick('EUR/USD'),m5:()=>p.bars('EUR/USD',5),m15:()=>p.bars('EUR/USD',15),h1:()=>p.bars('EUR/USD',60)};
+let failures=0;for(const [k,fn] of Object.entries(checks)){try{const r=await fn();if(Array.isArray(r)&&!r.length)throw Error('empty result');console.log(k+': OK')}catch(e){failures++;console.error(k+': '+e.message)}}if(failures)process.exitCode=1;

@@ -1,4 +1,18 @@
-# FX Radar Pro
-GitHub Pages / Actionsによる研究用FX通知アプリ。MT5、口座連携、市場データAPIキー不要。実取引の成績・リアルタイム通信・通知到達は未検証。
-## 設定
-Settings → Pages → Deploy from a branch → main → /docs → Save。公開URLをSafariで開き、ホーム画面に追加。初回通知登録で生成するJSONは公開禁止。Actions secret FX_RADAR_CONFIG にのみ保存する。ActionsのFX monitor and pushで通知テストを行う。定期実行の遅延・停止、無料データの制限に注意。実取引の判断に使用しない。
+# FX Radar Pro v0.6 — 研究用Webアプリ
+MT5・口座連携・市場データAPIキー不要。10通貨ペアの自動監視、経済指標の事前予想と発表実績、相対通貨強弱、確定足・スプレッドによる研究候補通知。売買指示・自動発注は行わない。収益性、実機通知、実データ取得は未検証。
+
+## 初回設定
+1. Settings → Pages → Deploy from a branch → main → /docs → Save。表示される公開URLをSafariで開く。
+2. iOS 16.4以降で共有→ホーム画面に追加し、アイコンから開く。「初回の通知登録」を押して許可する。
+3. 生成されたJSONをコピー。自分のリポジトリのSettings → Secrets and variables → Actions → New repository secretに名前 FX_RADAR_CONFIG で保存。**チャット、Issue、公開ファイルへの貼り付け禁止。** 保存後画面の秘密設定を消し、クリップボードも上書きする。
+4. Actions → FX monitor and push → Run workflow → test_notification をオンにして実行。端末受信を確認。その後はオフで手動実行し取得件数とエラーを確認。
+5. Verify FX Radar の手動実行で check_data をオンにすると実通信の診断ができる。週末・市場休場中は気配値チェックが失敗し得る。
+
+## 注意
+- 公開リポジトリにはコードのみ。相場データ、秘密鍵、購読情報、履歴は公開しない。通知先は1端末。履歴は端末内および暗号化キャッシュに限定。
+- GitHub Actionsのスケジュールは5分周期目標。混雑による遅延・欠落、60日無活動による停止があり得る。無料枠と規約を確認。厳密な短期取引監視に適さない。
+- 通知停止は端末購読解除、Actions無効化、secret削除。再登録時は古いfx-state-v1-キャッシュを削除する（研究履歴消失）。
+- 予想値を発表前に保存できない場合、欠測、古い価格、矛盾、未対応指標は見送り。ニュースは見出しリスク検知のみ、日次金利差はEUR/USDとUSD/CADのみ。閾値は検証前の仮説。
+- Actionsキャッシュは永続DBではない。失効、保存失敗、重複の可能性があり、通知サービスの受付は端末到達の保証ではない。
+- データ提供元 https://biquote.io/docs/ 。提供者の規約・利用制限・安定性を確認。相場データの再配布をしない。
+- 研究候補は投資判断・勝率保証ではない。実データ通信、バックテスト、収益性、通知到達は未確認。

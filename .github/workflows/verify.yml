@@ -1,0 +1,27 @@
+name: Verify FX Radar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      check_data:
+        description: Check live data connectivity (no notifications)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: |
+          for f in *.mjs docs/*.js; do node --check "$f"; done
+      - name: Live data probe
+        if: inputs.check_data == true
+        run: node check-data.mjs
