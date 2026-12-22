@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {eventReaction,auditEvents,mergeAudit,summarizeAudit} from './event-study.mjs';
+const at=Date.parse('2026-12-22T12:02:00Z'),W=300000,end=Math.floor(at/W)*W,now=at+65*60000;
+const bars=Array.from({length:16},(_,i)=>({t:end-W+i*W,c:1+i*.0002}));
+const e={id:'a',currency:'EUR',name:'Manufacturing PMI',at,exact:true,actual:53,forecast:99,unit:'index',multiplier:'',revision:0};
+const snap={currency:'EUR',name:e.name,at,forecast:50,capturedAt:at-60000,unit:'index',multiplier:''};
+test('nonaligned event uses only completed pre-event close and complete windows',()=>{const x=eventReaction(e,bars,now);assert.equal(x.m15.state,'観測済み');assert.equal(x.m60.state,'観測済み');assert.equal(x.m15.at,end+4*W);assert.ok(x.m60.bp>x.m15.bp)});
+test('missing, backfilled or future candle is not an observation',()=>{assert.equal(eventReaction(e,bars.filter((_,i)=>i!==2),now).m15.state,'欠測');assert.equal(eventReaction(e,bars.map((b,i)=>i===2?{...b,backfilled:true}:b),now).m15.state,'欠測');assert.equal(eventReaction(e,bars,at+60000).m15.state,'観測待ち');assert.equal(eventReaction(e,bars.slice(1),now).state,'発表前価格不足')});
+test('align with frozen forecast, not current calendar forecast',()=>{const [r]=auditEvents({pair:'EUR/USD',bars,events:[e],forecasts:{a:snap},now});assert.equal(r.captured,true);assert.equal(r.supported,true);assert.equal(r.alignment60,'仮説と一致');assert.equal(auditEvents({pair:'USD/EUR',bars,events:[e],forecasts:{a:snap},now})[0].alignment60,'仮説と逆方向')});
+test('no prior snapshot means no hypothesis alignment',()=>{const [r]=auditEvents({pair:'EUR/USD',bars,events:[e],forecasts:{a:{...snap,capturedAt:at}},now});assert.equal(r.supported,false);assert.equal(r.alignment60,'未評価')});
+test('aggregate contains no identifiers or price data and is not a win rate',()=>{const rows=auditEvents({pair:'EUR/USD',bars,events:[e],forecasts:{a:snap},now});const d=mergeAudit(rows,rows,now);assert.equal(d.length,1);const s=summarizeAudit(d);assert.equal(s.aligned60,1);assert.equal(s.observations,1);assert(!JSON.stringify(s).includes('EUR/USD'));assert(!('winRate'in s))});
