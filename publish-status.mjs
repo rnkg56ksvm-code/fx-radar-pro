@@ -1,0 +1,7 @@
+import fs from 'node:fs';
+const file='.runtime/status.json';if(!fs.existsSync(file)){console.log('No scan status to publish');process.exit(0)}
+const data=fs.readFileSync(file,'utf8');const parsed=JSON.parse(data);
+if(parsed.schema!==1||parsed.rows?.length!==10||data.length>12000)throw Error('Invalid status shape');
+const path='https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/contents/status.json';const headers={Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+let previous;const get=await fetch(path+'?ref=radar-status',{headers,signal:AbortSignal.timeout(15000)});if(get.ok){const old=await get.json();previous=old.sha;try{const prior=JSON.parse(Buffer.from(old.content,'base64').toString());if(prior.checkedAt>parsed.checkedAt){console.log('Newer status already exists');process.exit(0)}}catch{}}else if(get.status!==404)throw Error('Status read HTTP '+get.status);
+const put=await fetch(path,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Update sanitized FX scan diagnostics',branch:'radar-status',content:Buffer.from(data).toString('base64'),...(previous?{sha:previous}:{})}),signal:AbortSignal.timeout(15000)});if(!put.ok)throw Error('Status publish HTTP '+put.status);console.log('Public diagnostics published (no price, event values, credentials or private history)');

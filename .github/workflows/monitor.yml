@@ -2,6 +2,12 @@ name: FX monitor and push
 on:
   schedule:
     - cron: '3-58/5 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'monitor.mjs'
+      - 'diagnostics.mjs'
+      - '.github/workflows/monitor.yml'
   workflow_dispatch:
     inputs:
       test_notification:
@@ -16,9 +22,11 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -58,3 +66,34 @@ jobs:
         env:
           FX_RADAR_CONFIG: ${{ secrets.FX_RADAR_CONFIG }}
         run: node deliver.mjs
+      - name: Export sanitized scan diagnostics
+        if: always() && steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-status
+          path: .runtime/status.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 1
+  publish-status:
+    needs: monitor
+    if: always() && needs.monitor.result != 'cancelled' && inputs.test_notification != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        id: status
+        continue-on-error: true
+        with:
+          name: scan-status
+          path: .runtime
+      - name: Publish only sanitized status
+        if: steps.status.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node publish-status.mjs

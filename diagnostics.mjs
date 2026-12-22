@@ -1,0 +1,12 @@
+import {pairs,validBars} from './engine.mjs';
+export const reasons=['経済指標データ不足','確定足不足・鮮度不足','気配値不足','時刻未確定の重要イベント','重要指標発表前','発表直後の急変回避','突発ニュース・要人発言のリスク確認中','発表前予想を確認できる経済指標サプライズなし','同時期の重要指標に未評価項目あり','経済指標の方向が矛盾','日次金利差の方向と矛盾','他通貨ペアによる相対強弱の裏付け不足','発表後の確定足待ち','時間足の方向不一致','スプレッド過大または価格急変','価格異常','取得不可'];
+export function pairHealth(pair,bars,tick,cal,news,macro,now){
+ return {pair,frames:[5,15,60].map(n=>validBars(bars?.[n],n,now)),quote:!!tick&&Number.isFinite(tick.at)&&now-tick.at>=0&&now-tick.at<=90000,calendar:!!cal&&Number.isFinite(cal.calendarAt)&&now-cal.calendarAt>=0&&now-cal.calendarAt<=600000&&pair.split('/').every(c=>cal.coverage?.includes(c)),news:Array.isArray(news)&&news.length>0,macro:macro?.ok===true};
+}
+export function publicStatus({now,previous,results,health,calendar,news,forecasts}){
+ const rows=pairs.map(pair=>{
+ const r=results.find(x=>x.pair===pair),h=health.find(x=>x.pair===pair);
+ return {pair,result:r?.mode==='research'?'研究条件一致':r?'見送り':'未確認',reason:r?.mode==='research'?'研究条件一致（方向・価格は端末通知のみ）':reasons.includes(r?.reason)?r.reason:'取得不可',frames:[0,1,2].map(i=>h?.frames?.[i]===true),quote:h?.quote===true,calendar:h?.calendar===true,news:h?.news===true,macro:h?.macro===true};
+ });
+ return {schema:1,checkedAt:now,intervalMs:Number.isFinite(previous)&&previous>0&&previous<=now?now-previous:null,calendar:!!calendar,news:Array.isArray(news)&&news.length>0,forecastCount:Object.keys(forecasts||{}).length,rows};
+}
