@@ -6,7 +6,9 @@ export function pairHealth(pair,bars,tick,cal,news,macro,now){
 export function publicStatus({now,previous,results,health,calendar,news,forecasts}){
  const rows=pairs.map(pair=>{
  const r=results.find(x=>x.pair===pair),h=health.find(x=>x.pair===pair);
- return {pair,result:r?.mode==='research'?'研究条件一致':r?'見送り':'未確認',reason:r?.mode==='research'?'研究条件一致（方向・価格は端末通知のみ）':reasons.includes(r?.reason)?r.reason:'取得不可',frames:[0,1,2].map(i=>h?.frames?.[i]===true),quote:h?.quote===true,calendar:h?.calendar===true,news:h?.news===true,macro:h?.macro===true};
+ return {pair,result:r?.mode==='research'?'研究条件一致':r?'見送り':'未確認',reason:r?.mode==='research'?'研究条件一致（方向・価格は端末通知のみ）':reasons.includes(r?.reason)?r.reason:'取得不可',frames:[0,1,2].map(i=>h?.frames?.[i]===true),quote:h?.quote===true,calendar:h?.calendar===true,news:h?.news===true,macro:h?.macro===true,context:safeContext(h?.context)};
  });
  return {schema:1,checkedAt:now,intervalMs:Number.isFinite(previous)&&previous>0&&previous<=now?now-previous:null,calendar:!!calendar,news:Array.isArray(news)&&news.length>0,forecastCount:Object.keys(forecasts||{}).length,rows};
 }
+
+function safeContext(x){const choose=(key,allowed)=>allowed.includes(x?.[key])?x[key]:'未確認';return {trend:choose('trend',['3時間足とも上昇','3時間足とも下落','方向混在']),relative:choose('relative',['基軸通貨優勢','決済通貨優勢','差が小さい']),policy:choose('policy',['基軸通貨の政策金利が高い','決済通貨の政策金利が高い','同水準']),policyDate:typeof x?.policyDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.policyDate)?x.policyDate:null,yieldContext:choose('yieldContext',['基軸側に拡大','決済側に拡大','変化小'])}}
