@@ -3,12 +3,12 @@ export const reasons=['経済指標データ不足','確定足不足・鮮度不
 export function pairHealth(pair,bars,tick,cal,news,macro,now){
  return {pair,frames:[5,15,60].map(n=>validBars(bars?.[n],n,now)),quote:!!tick&&Number.isFinite(tick.at)&&now-tick.at>=0&&now-tick.at<=90000,calendar:!!cal&&Number.isFinite(cal.calendarAt)&&now-cal.calendarAt>=0&&now-cal.calendarAt<=600000&&pair.split('/').every(c=>cal.coverage?.includes(c)),news:Array.isArray(news)&&news.length>0,macro:macro?.ok===true};
 }
-export function publicStatus({now,previous,results,health,calendar,news,forecasts,officialStatus,auditSummary}){
+export function publicStatus({now,previous,results,health,calendar,news,forecasts,officialStatus,auditSummary,workerMode}){
  const rows=pairs.map(pair=>{
  const r=results.find(x=>x.pair===pair),h=health.find(x=>x.pair===pair);
  return {pair,result:r?.mode==='research'?'研究条件一致':r?'見送り':'未確認',reason:r?.mode==='research'?'研究条件一致（方向・価格は端末通知のみ）':reasons.includes(r?.reason)?r.reason:'取得不可',frames:[0,1,2].map(i=>h?.frames?.[i]===true),quote:h?.quote===true,calendar:h?.calendar===true,news:h?.news===true,macro:h?.macro===true,context:safeContext(h?.context),newsContext:safeNews(h?.newsContext)};
  });
- return {schema:1,checkedAt:now,intervalMs:Number.isFinite(previous)&&previous>0&&previous<=now?now-previous:null,calendar:!!calendar,news:Array.isArray(news)&&news.length>0,forecastCount:Object.keys(forecasts||{}).length,eventStudy:safeAudit(auditSummary),officialNews:Object.fromEntries(['USD','EUR','JPY'].map(c=>[c,officialStatus?.[c]===true])),rows};
+ return {schema:1,workerMode:workerMode==='continuous'?'continuous':'github',checkedAt:now,intervalMs:Number.isFinite(previous)&&previous>0&&previous<=now?now-previous:null,calendar:!!calendar,news:Array.isArray(news)&&news.length>0,forecastCount:Object.keys(forecasts||{}).length,eventStudy:safeAudit(auditSummary),officialNews:Object.fromEntries(['USD','EUR','JPY'].map(c=>[c,officialStatus?.[c]===true])),rows};
 }
 
 function safeContext(x){const choose=(key,allowed)=>allowed.includes(x?.[key])?x[key]:'未確認';return {trend:choose('trend',['3時間足とも上昇','3時間足とも下落','方向混在']),relative:choose('relative',['基軸通貨優勢','決済通貨優勢','差が小さい']),policy:choose('policy',['基軸通貨の政策金利が高い','決済通貨の政策金利が高い','同水準']),policyDate:typeof x?.policyDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.policyDate)?x.policyDate:null,yieldContext:choose('yieldContext',['基軸側に拡大','決済側に拡大','変化小'])}}

@@ -26,7 +26,8 @@ export function mergeAudit(old,rows,now=Date.now()){
  for(const r of rows){const prev=m.get(r.id);if(prev?.supported&&prev.reaction?.m60?.state==='観測済み')continue;
  // Freeze a completed 60-minute observation, and never turn a revised or
  // missing observation into a favorable outcome by silently replacing it.
- if(prev?.reaction?.m60?.state==='観測済み'&&!prev.supported)continue;
+ if(prev?.reaction?.m60?.state==='観測済み'&&prev.actualAvailable&&prev.captured&&!prev.supported)continue;
+ // A missing actual is not a completed evaluation. Allow the first available actual during the observation window.
  m.set(r.id,r);}
  return [...m.values()].sort((a,b)=>a.eventAt-b.eventAt).slice(-1000);
 }
